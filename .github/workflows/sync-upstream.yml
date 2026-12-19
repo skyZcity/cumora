@@ -1,0 +1,26 @@
+name: Sync upstream main
+
+on:
+  schedule:
+    - cron: '15 20 * * *' # 04:15 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    if: github.repository == 'skyZcity/cumora'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fast-forward main from yetone/cumora
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fork_only=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...yetone:main" --jq '.behind_by')
+          if [[ "$fork_only" != 0 ]]; then
+            echo "::error::The fork's main has commits not in upstream main. Resolve them before syncing."
+            exit 1
+          fi
+          gh repo sync "$GITHUB_REPOSITORY" --source yetone/cumora --branch main
